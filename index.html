@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Architectures of Insight: AI in EEG Analysis</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutrals -->
+    <!-- Application Structure Plan: A thematic, single-page dashboard design was chosen to transform the linear report into an exploratory experience. The structure includes a sticky navigation for easy access, followed by distinct, interactive sections: 'The Pipeline' (visual flowchart), 'Model Architectures' (interactive comparator with radar charts), 'Disease Focus' (tabbed view with bar charts), and 'Research Roadmap' (visual timeline). This non-linear structure allows users—from researchers to clinicians—to dive into their area of interest directly, compare concepts dynamically, and synthesize information more effectively than a static document would allow. The goal is to facilitate understanding and engagement through guided interaction. -->
+    <!-- Visualization & Content Choices: 
+        - Report Info: The computational pipeline (Sec 2). Goal: Organize/Inform. Viz: HTML/CSS flowchart. Interaction: Click to expand details. Justification: Visually simplifies a complex process. Method: HTML/Tailwind.
+        - Report Info: AI model comparison (Sec 3, 4, 6). Goal: Compare. Viz: Radar Chart. Interaction: Select model to update chart and text. Justification: Radar chart provides excellent multi-axial comparison of model characteristics (performance, interpretability, etc.). Method: Chart.js.
+        - Report Info: Disease-specific benchmarks (Sec 5). Goal: Compare. Viz: Bar Chart. Interaction: Select disease to update chart and analysis. Justification: Bar chart is ideal for comparing performance metrics across different models for a single condition. Method: Chart.js.
+        - Report Info: Research roadmap (Sec 6). Goal: Inform/Organize. Viz: HTML/CSS timeline. Interaction: Click to view phase details. Justification: A timeline is the most intuitive way to represent a phased plan. Method: HTML/Tailwind.
+        - CONFIRMATION: NO SVG graphics used. NO Mermaid JS used.
+    -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FDFBF8; /* Warm off-white */
+            color: #4B4B4B;
+        }
+        .nav-link {
+            transition: color 0.3s, border-bottom-color 0.3s;
+            border-bottom: 2px solid transparent;
+        }
+        .nav-link:hover, .nav-link.active {
+            color: #D35400; /* Subtle orange accent */
+            border-bottom-color: #D35400;
+        }
+        .section-title {
+            color: #2C3E50; /* Dark slate blue */
+        }
+        .card {
+            background-color: #FFFFFF;
+            border: 1px solid #EAEAEA;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.07), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            transition: background-color 0.3s, color 0.3s;
+            cursor: pointer;
+        }
+        .btn-primary {
+            background-color: #34495E; /* Dark blue-gray */
+            color: #FFFFFF;
+        }
+        .btn-primary:hover {
+            background-color: #2C3E50;
+        }
+        .btn-secondary {
+            background-color: #ECF0F1; /* Light gray */
+            color: #34495E;
+            border: 1px solid #BDC3C7;
+        }
+        .btn-secondary.active, .btn-secondary:hover {
+            background-color: #D35400;
+            color: #FFFFFF;
+            border-color: #D35400;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 320px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="bg-white/80 backdrop-blur-lg sticky top-0 z-50 shadow-sm">
+        <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="text-2xl font-bold text-gray-800">
+                <span class="text-[#2C3E50]">AI</span><span class="text-[#D35400]">+</span><span class="text-[#34495E]">EEG</span>
+            </div>
+            <div class="hidden md:flex space-x-8">
+                <a href="#home" class="nav-link active">Home</a>
+                <a href="#pipeline" class="nav-link">The Pipeline</a>
+                <a href="#architectures" class="nav-link">Model Architectures</a>
+                <a href="#diseases" class="nav-link">Disease Focus</a>
+                <a href="#roadmap" class="nav-link">Roadmap</a>
+            </div>
+            <div class="md:hidden">
+                <select id="mobile-nav" class="bg-gray-200 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                    <option value="#home">Home</option>
+                    <option value="#pipeline">The Pipeline</option>
+                    <option value="#architectures">Model Architectures</option>
+                    <option value="#diseases">Disease Focus</option>
+                    <option value="#roadmap">Roadmap</option>
+                </select>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container mx-auto px-6 py-12">
+
+        <section id="home" class="text-center min-h-[60vh] flex flex-col justify-center items-center">
+            <h1 class="text-4xl md:text-6xl font-bold section-title mb-4">Architectures of Insight</h1>
+            <p class="text-lg md:text-xl text-gray-600 max-w-3xl mx-auto mb-8">An interactive exploration of advanced AI for EEG-based neurological disease prediction. This dashboard translates complex research into an explorable experience, highlighting the models, data, and strategies shaping the future of neurodiagnostics.</p>
+            <a href="#pipeline" class="btn btn-primary">Begin Exploration</a>
+        </section>
+
+        <section id="pipeline" class="py-20">
+            <h2 class="text-3xl font-bold text-center section-title mb-4">The Computational Neurodiagnostic Pipeline</h2>
+            <p class="text-center text-gray-600 max-w-3xl mx-auto mb-12">Every AI-driven insight begins with a rigorous data pipeline. This process transforms raw, noisy brain signals into structured, actionable data suitable for machine learning. Click each step to learn more about its critical role in ensuring the validity and reliability of any analysis.</p>
+            <div class="flex flex-col md:flex-row items-center justify-center space-y-8 md:space-y-0 md:space-x-4">
+                <div class="pipeline-step text-center cursor-pointer p-4" data-step="acquisition">
+                    <div class="w-24 h-24 mx-auto bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-3xl mb-2 border-4 border-white shadow-lg">🧠</div>
+                    <h3 class="font-semibold text-lg">1. Data Acquisition</h3>
+                </div>
+                <div class="text-2xl text-gray-400 hidden md:block">→</div>
+                 <div class="text-2xl text-gray-400 md:hidden">↓</div>
+                <div class="pipeline-step text-center cursor-pointer p-4" data-step="preprocessing">
+                    <div class="w-24 h-24 mx-auto bg-green-100 text-green-600 rounded-full flex items-center justify-center text-3xl mb-2 border-4 border-white shadow-lg">⚙️</div>
+                    <h3 class="font-semibold text-lg">2. Preprocessing</h3>
+                </div>
+                <div class="text-2xl text-gray-400 hidden md:block">→</div>
+                <div class="text-2xl text-gray-400 md:hidden">↓</div>
+                <div class="pipeline-step text-center cursor-pointer p-4" data-step="features">
+                    <div class="w-24 h-24 mx-auto bg-purple-100 text-purple-600 rounded-full flex items-center justify-center text-3xl mb-2 border-4 border-white shadow-lg">📊</div>
+                    <h3 class="font-semibold text-lg">3. Feature Engineering</h3>
+                </div>
+            </div>
+            <div id="pipeline-details" class="mt-12 card p-8 max-w-4xl mx-auto hidden">
+                <h3 id="pipeline-title" class="text-2xl font-bold section-title mb-4"></h3>
+                <p id="pipeline-text" class="text-gray-700 leading-relaxed"></p>
+            </div>
+        </section>
+
+        <section id="architectures" class="py-20 bg-gray-50 rounded-2xl">
+            <h2 class="text-3xl font-bold text-center section-title mb-4">AI Model Architectures Comparator</h2>
+            <p class="text-center text-gray-600 max-w-3xl mx-auto mb-12">The evolution of AI in neuroscience is marked by increasingly sophisticated models. Each architecture has unique strengths and is suited for different tasks. Select a model family below to compare their characteristics and understand their role in EEG analysis.</p>
+            <div class="flex flex-wrap justify-center gap-4 mb-12">
+                <button class="btn btn-secondary active" data-model="cnn_rnn">CNN / RNN</button>
+                <button class="btn btn-secondary" data-model="gnn">Graph Neural Networks</button>
+                <button class="btn btn-secondary" data-model="transformer">Transformers</button>
+                <button class="btn btn-secondary" data-model="foundation">Foundation Models</button>
+            </div>
+            <div class="grid md:grid-cols-2 gap-12 items-center">
+                <div id="model-info-container" class="card p-8">
+                    <h3 id="model-title" class="text-2xl font-bold section-title mb-3"></h3>
+                    <p id="model-principle" class="text-gray-700 mb-4 font-medium"></p>
+                    <p id="model-description" class="text-gray-600 mb-6"></p>
+                    <div class="border-t pt-4">
+                        <h4 class="font-semibold text-lg mb-2 text-gray-800">Optimal Use Case:</h4>
+                        <p id="model-usecase" class="text-[#D35400] font-bold"></p>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="model-chart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <section id="diseases" class="py-20">
+            <h2 class="text-3xl font-bold text-center section-title mb-4">Disease-Specific Applications & Benchmarks</h2>
+            <p class="text-center text-gray-600 max-w-3xl mx-auto mb-12">The true test of an AI model is its clinical utility. Different neurological disorders present unique EEG signatures and diagnostic challenges. Explore how various AI architectures perform when applied to Epilepsy, Alzheimer's Disease, and Cerebral Palsy.</p>
+            <div class="flex justify-center gap-4 mb-12">
+                <button class="btn btn-secondary active" data-disease="epilepsy">Epilepsy</button>
+                <button class="btn btn-secondary" data-disease="alzheimers">Alzheimer's Disease</button>
+                <button class="btn btn-secondary" data-disease="cp">Cerebral Palsy</button>
+            </div>
+            <div class="grid md:grid-cols-2 gap-12 items-center">
+                <div class="order-2 md:order-1 chart-container">
+                    <canvas id="disease-chart"></canvas>
+                </div>
+                <div id="disease-info-container" class="order-1 md:order-2 card p-8">
+                    <h3 id="disease-title" class="text-2xl font-bold section-title mb-3"></h3>
+                    <p id="disease-biomarkers" class="text-gray-700 mb-4"></p>
+                    <div class="border-t pt-4">
+                        <h4 class="font-semibold text-lg mb-2 text-gray-800">Key Challenge & Opportunity:</h4>
+                        <p id="disease-challenge" class="text-gray-600"></p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="roadmap" class="py-20 bg-gray-50 rounded-2xl">
+            <h2 class="text-3xl font-bold text-center section-title mb-4">A Strategic Roadmap for Future Research</h2>
+            <p class="text-center text-gray-600 max-w-3xl mx-auto mb-12">Innovation requires a clear path forward. This roadmap outlines a three-phase approach for developing and validating novel AI models, progressing from foundational benchmarking to high-impact clinical contribution. Click each phase to reveal its key objectives.</p>
+            <div class="relative w-full max-w-4xl mx-auto">
+                <div class="absolute left-1/2 h-full w-0.5 bg-gray-300 hidden md:block"></div>
+                <div class="space-y-16">
+                    <div class="roadmap-phase flex md:items-center flex-col md:flex-row cursor-pointer" data-phase="1">
+                        <div class="md:w-1/2 md:pr-8 text-center md:text-right">
+                            <div class="inline-block bg-white p-4 rounded-lg shadow-md border">
+                                <h3 class="text-xl font-bold text-[#34495E]">Phase 1</h3>
+                                <p class="text-gray-600">Foundation & Benchmarking</p>
+                            </div>
+                        </div>
+                        <div class="w-8 h-8 bg-[#34495E] rounded-full absolute left-1/2 -translate-x-1/2 hidden md:flex items-center justify-center text-white font-bold">1</div>
+                        <div id="phase-1-details" class="md:w-1/2 md:pl-8 mt-4 md:mt-0 card p-6 hidden">
+                            <p class="text-gray-700">Establish a solid baseline by implementing foundational models (SVM, CNN, LSTM) on clean, well-known datasets. The goal is to validate the entire data processing pipeline and reproduce established results from the literature.</p>
+                        </div>
+                    </div>
+
+                    <div class="roadmap-phase flex md:items-center flex-col md:flex-row-reverse cursor-pointer" data-phase="2">
+                        <div class="md:w-1/2 md:pl-8 text-center md:text-left">
+                             <div class="inline-block bg-white p-4 rounded-lg shadow-md border">
+                                <h3 class="text-xl font-bold text-[#D35400]">Phase 2</h3>
+                                <p class="text-gray-600">Scaling & Robustness</p>
+                            </div>
+                        </div>
+                        <div class="w-8 h-8 bg-[#D35400] rounded-full absolute left-1/2 -translate-x-1/2 hidden md:flex items-center justify-center text-white font-bold">2</div>
+                        <div id="phase-2-details" class="md:w-1/2 md:pr-8 mt-4 md:mt-0 card p-6 hidden">
+                             <p class="text-gray-700">Assess model generalization by testing on large, noisy clinical data (e.g., TUH Corpus). Implement and benchmark state-of-the-art architectures (GNNs, Transformers) against baselines using rigorous cross-subject validation.</p>
+                        </div>
+                    </div>
+
+                    <div class="roadmap-phase flex md:items-center flex-col md:flex-row cursor-pointer" data-phase="3">
+                        <div class="md:w-1/2 md:pr-8 text-center md:text-right">
+                             <div class="inline-block bg-white p-4 rounded-lg shadow-md border">
+                                <h3 class="text-xl font-bold text-green-600">Phase 3</h3>
+                                <p class="text-gray-600">Innovation & Contribution</p>
+                            </div>
+                        </div>
+                        <div class="w-8 h-8 bg-green-600 rounded-full absolute left-1/2 -translate-x-1/2 hidden md:flex items-center justify-center text-white font-bold">3</div>
+                        <div id="phase-3-details" class="md:w-1/2 md:pl-8 mt-4 md:mt-0 card p-6 hidden">
+                            <p class="text-gray-700">Leverage insights to develop a novel algorithm (e.g., a hybrid model, a new self-supervised task). Target a high-impact research gap, such as applying advanced models to predict Cerebral Palsy outcomes from neonatal EEG.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-[#2C3E50] text-white mt-20">
+        <div class="container mx-auto px-6 py-8">
+            <div class="text-center">
+                <h3 class="text-xl font-semibold mb-4">Key Data Repositories</h3>
+                <div class="flex justify-center items-center space-x-6 text-gray-300">
+                    <a href="https://isip.piconepress.com/projects/tuh_eeg/" target="_blank" class="hover:text-white transition">TUH EEG Corpus</a>
+                    <span>•</span>
+                    <a href="https://physionet.org/about/database/" target="_blank" class="hover:text-white transition">PhysioNet</a>
+                    <span>•</span>
+                    <a href="https://openneuro.org/" target="_blank" class="hover:text-white transition">OpenNeuro</a>
+                    <span>•</span>
+                    <a href="https://archive.ics.uci.edu/ml/index.php" target="_blank" class="hover:text-white transition">UCI ML Repository</a>
+                </div>
+                <p class="text-sm text-gray-400 mt-8">&copy; 2025 Architectures of Insight. All rights reserved. Application generated based on the strategic analysis report.</p>
+            </div>
+        </div>
+    </footer>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+    const pipelineData = {
+        acquisition: {
+            title: '1. Data Acquisition & Public Corpora',
+            text: "The foundation of any AI project is high-quality data. EEG signals are complex, non-stationary, and noisy. The field relies on large public corpora like the Temple University Hospital (TUH) EEG Corpus and PhysioNet. While variations in these datasets pose a challenge, they also drive the development of more robust and generalizable algorithms capable of handling real-world variability."
+        },
+        preprocessing: {
+            title: '2. Signal Preprocessing & Artifact Mitigation',
+            text: "Raw EEG signals are contaminated by artifacts (e.g., eye blinks, muscle activity, power line noise). Rigorous preprocessing is essential to clean the data. This involves band-pass and notch filtering, re-referencing (e.g., Common Average Reference), and advanced artifact removal techniques like Independent Component Analysis (ICA) to isolate and remove non-cerebral signals."
+        },
+        features: {
+            title: '3. Feature Engineering vs. End-to-End Learning',
+            text: "This stage represents a critical fork. Traditional ML models require 'hand-crafted' features (e.g., power in frequency bands like Alpha, Beta). This is interpretable but labor-intensive. Deep Learning models (CNNs, RNNs) perform end-to-end learning, automatically discovering complex patterns from raw data, which is powerful but can create a 'black box' problem."
+        }
+    };
+
+    const modelData = {
+        cnn_rnn: {
+            title: 'Foundational: CNNs & RNNs',
+            principle: 'Learns spatio-temporal features directly from grid-like data (CNNs) or sequences (RNNs/LSTMs).',
+            description: 'CNNs act as optimized pattern detectors for waveforms, while RNNs/LSTMs model the temporal evolution of brain states. Their combination in hybrid models is highly effective, leveraging the feature extraction of CNNs and the sequence modeling of LSTMs.',
+            usecase: 'Epilepsy Detection & Seizure Prediction',
+            chartData: [90, 60, 75, 70] 
+        },
+        gnn: {
+            title: 'Graph Neural Networks (GNNs)',
+            principle: 'Models the brain as a network of interconnected nodes, learning from connectivity patterns.',
+            description: 'GNNs represent a shift from channel-wise to connectivity-based analysis. They explicitly model the relational structure of brain activity, making them ideal for disorders characterized by disruptions in functional connectivity.',
+            usecase: "Alzheimer's Disease Diagnosis",
+            chartData: [85, 85, 60, 80] 
+        },
+        transformer: {
+            title: 'Transformers & Attention',
+            principle: 'Captures long-range sequential dependencies via a self-attention mechanism.',
+            description: 'Originating from NLP, Transformers excel at modeling complex, long-range contextual relationships in EEG time-series, overcoming the limitations of RNNs. This is crucial for identifying subtle patterns that evolve over extended periods.',
+            usecase: 'Seizure Prediction & BCI',
+            chartData: [95, 50, 65, 90] 
+        },
+        foundation: {
+            title: 'Self-Supervised & Foundation Models',
+            principle: 'Learns rich data representations from vast unlabeled datasets via pretext tasks (e.g., masked autoencoding).',
+            description: 'This paradigm overcomes labeled data scarcity. By pre-training on massive datasets, models like BENDR and MAEEG learn universal EEG representations that can be fine-tuned for various downstream tasks, democratizing access to powerful AI.',
+            usecase: 'General Purpose / Any Downstream Task',
+            chartData: [98, 70, 95, 98] 
+        }
+    };
+
+    const diseaseData = {
+        epilepsy: {
+            title: 'Epilepsy',
+            biomarkers: 'Characterized by clear electrographic signatures of seizures (ictal state) like spikes and sharp waves. The challenge lies in predicting seizures by identifying subtle pre-ictal patterns.',
+            challenge: "While seizure detection is a mature field with >95% accuracy, robust, patient-generalizable seizure prediction remains a critical, unsolved challenge. This requires models that can identify subtle, long-term state changes.",
+            chartData: {
+                labels: ['SVM', 'CNN/LSTM', 'Transformer'],
+                values: [97, 98, 95]
+            }
+        },
+        alzheimers: {
+            title: "Alzheimer's Disease",
+            biomarkers: 'Marked by gradual, diffuse changes: a slowing of brain rhythms (increased Delta/Theta, decreased Alpha/Beta power), reduced signal complexity, and decreased functional connectivity.',
+            challenge: "The primary goal is early and accurate diagnosis. GNNs are highly promising as they can directly model the disrupted brain connectivity that is a core biomarker of the disease. Accuracies typically range from 85-95%.",
+            chartData: {
+                labels: ['SVM (Features)', 'CNN (Spectrogram)', 'GNN'],
+                values: [95, 90, 92]
+            }
+        },
+        cp: {
+            title: 'Cerebral Palsy',
+            biomarkers: 'Direct EEG biomarkers for CP are under-researched. Current EEG analysis focuses on its antecedent, Hypoxic-Ischemic Encephalopathy (HIE), where automated analysis can predict CP outcomes with high accuracy.',
+            challenge: "A significant research gap exists in using modern AI to find direct EEG signatures of CP itself. The current state-of-the-art for direct CP prediction often uses video analysis of infant movements, not EEG.",
+            chartData: {
+                labels: ['HIE-EEG (Outcome)', 'Movement Video AI', 'Direct CP-EEG'],
+                values: [99, 90, 0] // 0 represents the research gap
+            }
+        }
+    };
+
+    let modelChart, diseaseChart;
+
+    function initModelChart() {
+        const ctx = document.getElementById('model-chart').getContext('2d');
+        modelChart = new Chart(ctx, {
+            type: 'radar',
+            data: {
+                labels: ['Performance', 'Interpretability', 'Data Efficiency', 'Complexity'],
+                datasets: [{
+                    label: 'Model Characteristics',
+                    data: modelData.cnn_rnn.chartData,
+                    backgroundColor: 'rgba(52, 73, 94, 0.2)',
+                    borderColor: 'rgba(52, 73, 94, 1)',
+                    borderWidth: 2,
+                    pointBackgroundColor: 'rgba(52, 73, 94, 1)'
+                }]
+            },
+            options: {
+                maintainAspectRatio: false,
+                scales: {
+                    r: {
+                        angleLines: {
+                            color: '#EAEAEA'
+                        },
+                        grid: {
+                            color: '#EAEAEA'
+                        },
+                        pointLabels: {
+                            font: {
+                                size: 12,
+                                weight: '500'
+                            },
+                            color: '#4B4B4B'
+                        },
+                        ticks: {
+                            beginAtZero: true,
+                            max: 100,
+                            stepSize: 25,
+                            backdropColor: 'rgba(255, 255, 255, 0.75)'
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                }
+            }
+        });
+    }
+
+    function updateModelView(modelKey) {
+        const data = modelData[modelKey];
+        document.getElementById('model-title').textContent = data.title;
+        document.getElementById('model-principle').textContent = data.principle;
+        document.getElementById('model-description').textContent = data.description;
+        document.getElementById('model-usecase').textContent = data.usecase;
+
+        modelChart.data.datasets[0].data = data.chartData;
+        modelChart.update();
+
+        document.querySelectorAll('#architectures .btn-secondary').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.model === modelKey);
+        });
+    }
+
+    function initDiseaseChart() {
+        const ctx = document.getElementById('disease-chart').getContext('2d');
+        const initialData = diseaseData.epilepsy;
+        diseaseChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: initialData.chartData.labels,
+                datasets: [{
+                    label: 'Reported Accuracy / Performance (%)',
+                    data: initialData.chartData.values,
+                    backgroundColor: [
+                        'rgba(52, 73, 94, 0.7)',
+                        'rgba(211, 84, 0, 0.7)',
+                        'rgba(46, 204, 113, 0.7)'
+                    ],
+                    borderColor: [
+                        'rgba(52, 73, 94, 1)',
+                        'rgba(211, 84, 0, 1)',
+                        'rgba(46, 204, 113, 1)'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                maintainAspectRatio: false,
+                indexAxis: 'y',
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        max: 100,
+                        grid: {
+                            color: '#EAEAEA'
+                        }
+                    },
+                    y: {
+                         grid: {
+                            display: false
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                let label = context.dataset.label || '';
+                                if (label) {
+                                    label += ': ';
+                                }
+                                if (context.parsed.x !== null) {
+                                    if(context.label === 'Direct CP-EEG' && context.parsed.x === 0) {
+                                        label = 'Represents a research gap';
+                                    } else {
+                                        label += context.parsed.x + '%';
+                                    }
+                                }
+                                return label;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    function updateDiseaseView(diseaseKey) {
+        const data = diseaseData[diseaseKey];
+        document.getElementById('disease-title').textContent = data.title;
+        document.getElementById('disease-biomarkers').textContent = data.biomarkers;
+        document.getElementById('disease-challenge').textContent = data.challenge;
+
+        diseaseChart.data.labels = data.chartData.labels;
+        diseaseChart.data.datasets[0].data = data.chartData.values;
+        diseaseChart.update();
+
+        document.querySelectorAll('#diseases .btn-secondary').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.disease === diseaseKey);
+        });
+    }
+
+    document.querySelectorAll('.pipeline-step').forEach(step => {
+        step.addEventListener('click', () => {
+            const stepKey = step.dataset.step;
+            const data = pipelineData[stepKey];
+            const detailsContainer = document.getElementById('pipeline-details');
+            
+            document.getElementById('pipeline-title').textContent = data.title;
+            document.getElementById('pipeline-text').textContent = data.text;
+            detailsContainer.classList.remove('hidden');
+        });
+    });
+
+    document.querySelectorAll('#architectures .btn-secondary').forEach(btn => {
+        btn.addEventListener('click', () => {
+            updateModelView(btn.dataset.model);
+        });
+    });
+
+    document.querySelectorAll('#diseases .btn-secondary').forEach(btn => {
+        btn.addEventListener('click', () => {
+            updateDiseaseView(btn.dataset.disease);
+        });
+    });
+    
+    document.querySelectorAll('.roadmap-phase').forEach(phase => {
+        phase.addEventListener('click', () => {
+            const phaseNum = phase.dataset.phase;
+            const detailsEl = document.getElementById(`phase-${phaseNum}-details`);
+            detailsEl.classList.toggle('hidden');
+        });
+    });
+
+    const navLinks = document.querySelectorAll('.nav-link');
+    const sections = document.querySelectorAll('main section');
+    window.addEventListener('scroll', () => {
+        let current = '';
+        sections.forEach(section => {
+            const sectionTop = section.offsetTop;
+            if (pageYOffset >= sectionTop - 60) {
+                current = section.getAttribute('id');
+            }
+        });
+
+        navLinks.forEach(link => {
+            link.classList.remove('active');
+            if (link.getAttribute('href').includes(current)) {
+                link.classList.add('active');
+            }
+        });
+    });
+
+    document.getElementById('mobile-nav').addEventListener('change', function() {
+        window.location.hash = this.value;
+    });
+
+    initModelChart();
+    updateModelView('cnn_rnn');
+    initDiseaseChart();
+    updateDiseaseView('epilepsy');
+});
+</script>
+
+</body>
+</html>
